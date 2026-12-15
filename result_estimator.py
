@@ -1,0 +1,144 @@
+"""
+Peer Study Score Estimator (CLI)
+Calculates rough academic score projections across six core subjects
+based on user-defined CA and Exam weight percentages (estimate only).
+"""
+
+SUBJECTS = [
+    "English",
+    "Mathematics",
+    "Physics",
+    "Chemistry",
+    "Biology",
+    "Computer Studies",
+]
+
+
+def get_float_input(prompt, min_val=None, max_val=None):
+    """Prompt for a valid float, optionally enforcing inclusive bounds."""
+    while True:
+        raw = input(prompt).strip()
+        if raw == "":
+            print("Please enter a valid number (do not leave it blank).")
+            continue
+        try:
+            value = float(raw)
+        except ValueError:
+            print("Please enter a valid number (do not leave it blank).")
+            continue
+
+        if min_val is not None and value < min_val:
+            if max_val is not None:
+                print(f"Enter a value between {min_val:g} and {max_val:.1f}.")
+            else:
+                print(f"Enter a value greater than or equal to {min_val:g}.")
+            continue
+
+        if max_val is not None and value > max_val:
+            if min_val is not None:
+                print(f"Enter a value between {min_val:g} and {max_val:.1f}.")
+            else:
+                print(f"Enter a value less than or equal to {max_val:.1f}.")
+            continue
+
+        return value
+
+
+def get_positive_int(prompt):
+    """Prompt for a positive integer count of students."""
+    while True:
+        raw = input(prompt).strip()
+        if raw == "":
+            print("Please enter a valid whole number (do not leave it blank).")
+            continue
+        try:
+            value = int(raw)
+        except ValueError:
+            print("Please enter a whole number (e.g. 1, 2, 3).")
+            continue
+
+        if value < 1:
+            print("Please enter at least 1 student.")
+            continue
+
+        return value
+
+
+def get_weights():
+    """Prompt for CA and Exam percentage weights that sum to 100."""
+    while True:
+        ca_weight = get_float_input("Enter CA weight percentage (e.g. 30): ")
+        exam_weight = get_float_input("Enter Exam weight percentage (e.g. 70): ")
+
+        if ca_weight < 0 or exam_weight < 0 or abs((ca_weight + exam_weight) - 100.0) > 1e-6:
+            print("Weights must be non-negative and add up to 100. Please try again.")
+            continue
+
+        return ca_weight, exam_weight
+
+
+def get_performance_band(average):
+    """Return a rough qualitative band for a projected percentage."""
+    if average >= 70.0:
+        return "Excellent (A range)"
+    if average >= 60.0:
+        return "Good (B range)"
+    if average >= 50.0:
+        return "Fair (C range)"
+    if average >= 40.0:
+        return "Pass (D range)"
+    return "Needs Improvement (F range)"
+
+
+def main():
+    print("=== Group Result Estimator: 6 Subjects (Estimate Only) ===")
+    print("Note: This tool calculates rough projections based on estimated inputs.\n")
+
+    ca_weight, exam_weight = get_weights()
+    num_students = get_positive_int("How many students (you + friends)? ")
+
+    students_summary = []
+
+    for student_num in range(1, num_students + 1):
+        print(f"\n--- Student {student_num} ---")
+        while True:
+            name = input("Enter name: ").strip()
+            if name:
+                break
+            print("Please enter a name.")
+
+        subject_totals = []
+
+        for subject in SUBJECTS:
+            print(f"\nSubject: {subject}")
+            ca_score = get_float_input(
+                f"  Estimated CA score (0 - {ca_weight:.1f}): ",
+                min_val=0.0,
+                max_val=ca_weight,
+            )
+            exam_score = get_float_input(
+                f"  Estimated Exam score (0 - {exam_weight:.1f}): ",
+                min_val=0.0,
+                max_val=exam_weight,
+            )
+            subject_totals.append(ca_score + exam_score)
+
+        average = sum(subject_totals) / len(SUBJECTS)
+        band = get_performance_band(average)
+        print(f"\n-> {name} Estimated Average (6 subjects): {average:.1f}% | {band}")
+
+        students_summary.append((name, average, band))
+
+    print("\n=== Group Summary (Estimate Only) ===")
+    for name, average, band in students_summary:
+        print(f"- {name}: {average:.1f}% ({band})")
+
+    group_overall_avg = sum(item[1] for item in students_summary) / len(students_summary)
+    top_name, top_avg, _ = max(students_summary, key=lambda item: item[1])
+
+    print(f"\nGroup Overall Average: {group_overall_avg:.1f}%")
+    print(f"Highest Projected Average: {top_name} ({top_avg:.1f}%)")
+
+
+if __name__ == "__main__":
+    main()
